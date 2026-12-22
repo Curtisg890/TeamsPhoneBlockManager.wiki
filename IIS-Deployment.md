@@ -1,5 +1,7 @@
 # IIS Deployment
 
+> **Applies to versions after V1.0.1**, which use .NET 10 and require Windows sign-in. V1.0.1 and earlier use .NET 8 and have no login of their own, so restrict access to them in IIS and upgrade when you can.
+
 This guide explains how to deploy Microsoft Teams Phone Block Manager to IIS.
 
 ---
@@ -10,7 +12,8 @@ Install:
 
 ```text
 IIS
-.NET 8 Hosting Bundle
+IIS Windows Authentication
+.NET 10 Hosting Bundle
 PowerShell 7
 Microsoft Teams PowerShell Module
 ```
@@ -127,6 +130,55 @@ Select the desired certificate.
 
 ---
 
+# Enable Windows Authentication
+
+The application requires users to sign in with their Windows account.
+
+Install the IIS feature if it is missing. On Windows Server:
+
+```powershell
+Install-WindowsFeature Web-Windows-Auth
+```
+
+On Windows 10 or 11:
+
+```powershell
+Enable-WindowsOptionalFeature -Online -FeatureName IIS-WindowsAuthentication -All
+```
+
+Then in IIS Manager, select the site and open **Authentication**:
+
+- Enable **Windows Authentication**
+- Disable **Anonymous Authentication**
+
+---
+
+# Set The Access Group
+
+Only members of one Windows group can use the application. It will not start until the group is set.
+
+Create this file in the published folder:
+
+```text
+appsettings.Production.json
+```
+
+```json
+{
+  "Authorization": {
+    "AdminGroup": "DOMAIN\\GroupName"
+  }
+}
+```
+
+Use two backslashes between the domain and the group name.
+
+Everyone in the group can add and delete numbers for the whole tenant and open the Settings page, so use a small admin group rather than a wide one such as Domain Users.
+
+Recycle the application pool after changing the group.
+
+---
+
 # Install Certificate For Teams Authentication
 
 The authentication certificate must be installed under:
@@ -228,6 +280,8 @@ to:
 IIS APPPOOL\TeamsPhoneBlockManager
 ```
 
+Everyone in the access group can then change these settings from the Settings page. Skip this step if you would rather edit the file by hand.
+
 ---
 
 # Install Microsoft Teams PowerShell
@@ -278,6 +332,13 @@ https://yourserver
 ```
 
 Verify:
+
+### Sign-In
+
+```text
+Members of the access group can open the site
+Other users get a 403 error
+```
 
 ### Block List
 
@@ -400,13 +461,16 @@ to confirm.
 
 # Updating The Application
 
+When upgrading from V1.0.1 or earlier, first install the .NET 10 Hosting Bundle, enable Windows Authentication and set the access group as described above.
+
 1. Publish new version.
 2. Stop IIS Application Pool.
 3. Replace application files.
 4. Keep:
 
 ```text
-teamsauth.json
+Settings\teamsauth.json
+appsettings.Production.json
 ```
 
 5. Start IIS Application Pool.
@@ -422,22 +486,6 @@ Test Connection
 
 # Recommended Security
 
-Enable:
-
-```text
-Windows Authentication
-```
-
-Disable:
-
-```text
-Anonymous Authentication
-```
-
-Restrict access to:
-
-```text
-Teams Phone Block Manager Admins
-```
-
-or equivalent AD Group.
+- Use a dedicated AD group, such as `Teams Phone Block Manager Admins`, as the access group.
+- Only publish the site over HTTPS.
+- Keep the site on your internal network.

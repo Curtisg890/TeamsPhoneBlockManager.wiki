@@ -15,6 +15,30 @@ without manually managing Teams PowerShell.
 
 ---
 
+## Who Can Use The Application?
+
+Members of one Windows group, which you set during deployment. Users sign in with their Windows account.
+
+Everyone in the group can add and delete numbers for the whole tenant and open the Settings page.
+
+---
+
+## What Number Formats Can I Enter?
+
+- UK numbers starting with 0, such as `01234 567890`. These are saved with `+44`.
+- International numbers with a `+`, such as `+33123456789`.
+- International numbers starting with `00`.
+
+Spaces, dashes and brackets are ignored. The page shows the exact number that will be blocked before you add it.
+
+---
+
+## Why Is A Recent Change Not Shown?
+
+The list is kept for up to one minute so that it loads quickly. Changes made in this application show straight away. For changes made directly in Teams, click **Refresh**.
+
+---
+
 ## Is This A Microsoft Product?
 
 No.

@@ -1,5 +1,7 @@
 # Installation Guide
 
+> **Applies to versions after V1.0.1**, which use .NET 10 and require Windows sign-in. V1.0.1 and earlier use .NET 8 and have no login of their own, so restrict access to them in IIS and upgrade when you can.
+
 ## Overview
 
 This guide explains how to install and configure Microsoft Teams Phone Block Manager.
@@ -9,8 +11,8 @@ This guide explains how to install and configure Microsoft Teams Phone Block Man
 ### Development Workstation
 
 - Windows 10 or Windows 11
-- Visual Studio 2022
-- .NET 8 SDK
+- Visual Studio 2026 (or just the .NET SDK)
+- .NET 10 SDK
 - Node.js
 - PowerShell 7
 - Git
@@ -194,6 +196,20 @@ Populate:
 
 ---
 
+## Set the Access Group
+
+Only members of one Windows group can use the application, and it will not start until the group is set.
+
+For local development, set it in the PowerShell window you run the application from:
+
+```powershell
+$env:Authorization__AdminGroup = "DOMAIN\GroupName"
+```
+
+For IIS, see **IIS Deployment**.
+
+---
+
 ## Run the Application
 
 ### API
@@ -245,7 +261,7 @@ dotnet publish -c Release -o publish
 ## IIS Deployment
 
 1. Install IIS.
-2. Install .NET Hosting Bundle.
+2. Install the .NET 10 Hosting Bundle.
 3. Install PowerShell 7.
 4. Install Microsoft Teams PowerShell Module.
 5. Create an application pool.
@@ -258,6 +274,12 @@ LocalMachine\My
 
 8. Grant the application pool identity Read access to the certificate private key.
 
+9. Enable Windows Authentication and disable Anonymous Authentication.
+
+10. Set the access group in `appsettings.Production.json`.
+
+See **IIS Deployment** for the details of each step.
+
 ---
 
 ## Verify
@@ -266,6 +288,7 @@ Open the application.
 
 Check:
 
+- Members of the access group can open the site, and other users get a 403 error.
 - Settings page loads.
 - Test Connection succeeds.
 - Block list loads.

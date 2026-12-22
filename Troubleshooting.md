@@ -4,6 +4,89 @@ This page covers the most common issues encountered when deploying and running M
 
 ---
 
+# Application Will Not Start (HTTP 500.30)
+
+## Cause
+
+The access group is not set, Windows Authentication is not enabled in IIS, or the .NET 10 Hosting Bundle is missing.
+
+## Resolution
+
+Open Windows Event Viewer and check the Application log. If it says:
+
+```text
+Authorization:AdminGroup is not configured.
+```
+
+create `appsettings.Production.json` in the published folder:
+
+```json
+{
+  "Authorization": {
+    "AdminGroup": "DOMAIN\\GroupName"
+  }
+}
+```
+
+Then recycle the application pool.
+
+---
+
+# Browser Keeps Asking For A Username And Password
+
+## Cause
+
+The browser is not passing the Windows login to the site. Signing in with `DOMAIN\username` works, but you can avoid the prompt.
+
+## Resolution
+
+**Edge and Chrome:** add the site address to the **Local intranet** zone in Windows Internet Options, or through Group Policy.
+
+**Firefox:** open `about:config` and add the site address to:
+
+```text
+network.automatic-ntlm-auth.trusted-uris
+```
+
+---
+
+# Access Denied (HTTP 403)
+
+## Cause
+
+The user signed in, but is not in the access group, or the group name is wrong.
+
+## Resolution
+
+1. Check the group name in `appsettings.Production.json`.
+2. Check the user is a member of the group.
+3. If the user was added recently, have them sign out of Windows and back in.
+4. Recycle the application pool if you changed the group name.
+
+---
+
+# A Number Is Refused
+
+The message explains why:
+
+- **Enter a UK number starting with 0, or an international number:** other numbers need a `+` and the country code, for example `+33123456789`.
+- **Already blocked:** another entry already covers the number.
+- **An entry already exists but is not blocking the number:** delete that entry, then add the number again.
+
+---
+
+# Entry Shows "Does not block"
+
+## Cause
+
+The entry's name is a phone number, but its pattern does not match that number. This usually comes from an entry added by an older version, or by hand.
+
+## Resolution
+
+Check the number is the one you want to block, delete the entry, then add the number again.
+
+---
+
 # Application Works In Visual Studio But Not IIS
 
 ## Symptoms
@@ -22,17 +105,15 @@ This page covers the most common issues encountered when deploying and running M
 
 ## Checks
 
-Verify IIS identity:
+Check which identity the site runs as:
 
 ```text
-/api/settings/whoami
+IIS Manager
+→ Application Pools
+→ Identity
 ```
 
-Verify diagnostics:
-
-```text
-/api/settings/diagnostics
-```
+Check that `Settings\teamsauth.json` exists in the published folder.
 
 Verify certificate exists:
 
@@ -190,7 +271,7 @@ Replace with:
 Connect-MicrosoftTeams `
     -TenantId $TenantId `
     -ApplicationId $ApplicationId `
-    -Certificate $Certificate
+    -CertificateThumbprint $Thumbprint
 ```
 
 Application authentication should never prompt for login.
@@ -268,13 +349,13 @@ Network
 ## Common Causes
 
 - Backend API not running
-- CORS issue
 - Teams authentication failure
 
 Check:
 
 ```text
-/api/settings/test
+Settings
+→ Test Connection
 ```
 
 ---
@@ -339,14 +420,9 @@ Confirm:
 
 ---
 
-# Diagnostics Endpoint
+# Finding The Cause Of An Error
 
-Useful endpoints:
+1. Run **Settings → Test Connection**. It shows the error returned by Teams PowerShell.
+2. Check the Application log in Windows Event Viewer.
 
-```text
-/api/settings/whoami
-/api/settings/diagnostics
-/api/settings/test
-```
-
-These endpoints should normally provide enough information to identify deployment issues.
+The `whoami`, `diagnostics` and `certs` addresses in V1.0.1 and earlier have been removed, because they exposed server details.
